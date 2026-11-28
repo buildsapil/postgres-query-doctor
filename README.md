@@ -7,6 +7,9 @@ suggests the fixes that proved faster.
 Most index advisors, and most AI suggestions, stop at the query planner's *estimate* of what
 would help. The doctor builds the fix, measures it, and checks the answer didn't change.
 
+**[Try the demo](https://buildsapil-postgres-query-doctor.static.hf.space)**: the web UI replaying
+real diagnoses, plus the scorecard. To diagnose your own queries, run it yourself ([Setup](#setup)).
+
 ## Roadmap
 
 1. ✅ **Demo database**: a real Stack Exchange dataset with the indexes left out
