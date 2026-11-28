@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<votes>
+  <row Id="20" PostId="1" VoteTypeId="2" CreationDate="2011-01-03T00:00:00.000" />
+  <row Id="21" PostId="2" VoteTypeId="1" CreationDate="2011-01-04T00:00:00.000" />
+  <row Id="22" PostId="1" VoteTypeId="8" UserId="8" CreationDate="2013-02-26T00:00:00.000" BountyAmount="150" />
+</votes>

@@ -1,0 +1,301 @@
+# The scorecard's benchmark: realistic slow queries on the dba.stackexchange.com demo database.
+#
+# Each case has:
+#   query      what every system is asked to fix
+#   variant    the same query with other values (another user, another date). Index fixes must
+#              speed this up too, so a fix that only helps one specific value doesn't count.
+#   reference  a fix written by hand. It must be proven at least 2x faster, so every fixable
+#              case is known to be fixable.
+#   control    true for queries that are already fine: the right answer is to change nothing.
+#
+# Every ORDER BY ends with a unique column, so each query has exactly one right answer: with ties,
+# a new index could legally return tied rows in another order, and the lab would flag that.
+
+[[case]]
+id = "top_answers"
+title = "A user's 10 most-upvoted answers"
+query = """
+SELECT p.id, count(*) AS upvotes
+FROM posts AS p
+JOIN votes AS v ON v.post_id = p.id AND v.vote_type_id = 2
+WHERE p.owner_user_id = 1876 AND p.post_type_id = 2
+GROUP BY p.id
+ORDER BY upvotes DESC, p.id
+LIMIT 10
+"""
+variant = """
+SELECT p.id, count(*) AS upvotes
+FROM posts AS p
+JOIN votes AS v ON v.post_id = p.id AND v.vote_type_id = 2
+WHERE p.owner_user_id = 877 AND p.post_type_id = 2
+GROUP BY p.id
+ORDER BY upvotes DESC, p.id
+LIMIT 10
+"""
+reference.indexes = [
+  "CREATE INDEX ON posts (owner_user_id, post_type_id)",
+  "CREATE INDEX ON votes (post_id)",
+]
+
+[[case]]
+id = "answer_counts"
+title = "How many answers each of a user's questions got"
+query = """
+SELECT q.id, q.title,
+       (SELECT count(*) FROM posts AS a WHERE a.parent_id = q.id) AS answers
+FROM posts AS q
+WHERE q.owner_user_id = 10064 AND q.post_type_id = 1
+ORDER BY q.id
+"""
+variant = """
+SELECT q.id, q.title,
+       (SELECT count(*) FROM posts AS a WHERE a.parent_id = q.id) AS answers
+FROM posts AS q
+WHERE q.owner_user_id = 56152 AND q.post_type_id = 1
+ORDER BY q.id
+"""
+reference.indexes = [
+  "CREATE INDEX ON posts (owner_user_id, post_type_id)",
+  "CREATE INDEX ON posts (parent_id)",
+]
+
+[[case]]
+id = "unanswered"
+title = "Unanswered questions with a tag, asked since a date"
+query = """
+SELECT q.id, q.title
+FROM posts AS q
+WHERE q.post_type_id = 1
+  AND q.tags LIKE '%<postgresql>%'
+  AND q.creation_date >= '2024-01-01'
+  AND NOT EXISTS (SELECT 1 FROM posts AS a WHERE a.parent_id = q.id)
+ORDER BY q.id
+"""
+variant = """
+SELECT q.id, q.title
+FROM posts AS q
+WHERE q.post_type_id = 1
+  AND q.tags LIKE '%<mysql>%'
+  AND q.creation_date >= '2023-06-01'
+  AND NOT EXISTS (SELECT 1 FROM posts AS a WHERE a.parent_id = q.id)
+ORDER BY q.id
+"""
+reference.indexes = [
+  "CREATE INDEX ON posts (creation_date) WHERE post_type_id = 1",
+  "CREATE INDEX ON posts (parent_id)",
+]
+
+[[case]]
+id = "recent_comments_by_user"
+title = "A user's 20 most recent comments"
+query = """
+SELECT id, post_id, creation_date
+FROM comments
+WHERE user_id = 1876
+ORDER BY creation_date DESC, id DESC
+LIMIT 20
+"""
+variant = """
+SELECT id, post_id, creation_date
+FROM comments
+WHERE user_id = 993
+ORDER BY creation_date DESC, id DESC
+LIMIT 20
+"""
+reference.indexes = ["CREATE INDEX ON comments (user_id, creation_date)"]
+
+[[case]]
+id = "comments_on_post"
+title = "The comments on one post, oldest first"
+query = """
+SELECT id, user_id, score, text
+FROM comments
+WHERE post_id = 33168
+ORDER BY creation_date, id
+"""
+variant = """
+SELECT id, user_id, score, text
+FROM comments
+WHERE post_id = 243618
+ORDER BY creation_date, id
+"""
+reference.indexes = ["CREATE INDEX ON comments (post_id)"]
+
+[[case]]
+id = "post_history"
+title = "The edit history of one post"
+query = """
+SELECT post_history_type_id, user_id, creation_date
+FROM post_history
+WHERE post_id = 74134
+ORDER BY creation_date, id
+"""
+variant = """
+SELECT post_history_type_id, user_id, creation_date
+FROM post_history
+WHERE post_id = 154995
+ORDER BY creation_date, id
+"""
+reference.indexes = ["CREATE INDEX ON post_history (post_id)"]
+
+[[case]]
+id = "badges_of_user"
+title = "Which badges a user earned, and how often"
+query = """
+SELECT name, count(*) AS times
+FROM badges
+WHERE user_id = 1192
+GROUP BY name
+ORDER BY times DESC, name
+"""
+variant = """
+SELECT name, count(*) AS times
+FROM badges
+WHERE user_id = 3684
+GROUP BY name
+ORDER BY times DESC, name
+"""
+reference.indexes = ["CREATE INDEX ON badges (user_id)"]
+
+[[case]]
+id = "name_ignoring_case"
+title = "Find a user by name, ignoring upper and lower case"
+query = """
+SELECT id, display_name, reputation
+FROM users
+WHERE lower(display_name) = lower('Erwin Brandstetter')
+"""
+variant = """
+SELECT id, display_name, reputation
+FROM users
+WHERE lower(display_name) = lower('Aaron Bertrand')
+"""
+reference.indexes = ["CREATE INDEX ON users (lower(display_name))"]
+
+[[case]]
+id = "name_prefix"
+title = "Users whose name starts with some text, best first"
+query = """
+SELECT id, display_name, reputation
+FROM users
+WHERE display_name LIKE 'Erwin%'
+ORDER BY reputation DESC, id
+LIMIT 10
+"""
+variant = """
+SELECT id, display_name, reputation
+FROM users
+WHERE display_name LIKE 'Aaron%'
+ORDER BY reputation DESC, id
+LIMIT 10
+"""
+reference.indexes = ["CREATE INDEX ON users (display_name text_pattern_ops)"]
+
+[[case]]
+id = "latest_questions"
+title = "The 20 newest questions"
+query = """
+SELECT id, title, score
+FROM posts
+WHERE post_type_id = 1
+ORDER BY creation_date DESC, id DESC
+LIMIT 20
+"""
+variant = """
+SELECT id, title, score
+FROM posts
+WHERE post_type_id = 1
+ORDER BY creation_date DESC, id DESC
+LIMIT 50
+"""
+reference.indexes = ["CREATE INDEX ON posts (post_type_id, creation_date)"]
+
+[[case]]
+id = "upvotes_in_month"
+title = "How many upvotes were cast in one month"
+query = """
+SELECT count(*)
+FROM votes
+WHERE vote_type_id = 2
+  AND creation_date >= '2024-01-01' AND creation_date < '2024-02-01'
+"""
+variant = """
+SELECT count(*)
+FROM votes
+WHERE vote_type_id = 2
+  AND creation_date >= '2023-03-01' AND creation_date < '2023-04-01'
+"""
+reference.indexes = ["CREATE INDEX ON votes (vote_type_id, creation_date)"]
+
+[[case]]
+id = "id_compared_as_text"
+title = "A user's questions, with the id compared as text"
+query = """
+SELECT id, title
+FROM posts
+WHERE owner_user_id::text = '3684' AND post_type_id = 1
+ORDER BY id
+"""
+variant = """
+SELECT id, title
+FROM posts
+WHERE owner_user_id::text = '1186' AND post_type_id = 1
+ORDER BY id
+"""
+reference.indexes = ["CREATE INDEX ON posts (owner_user_id)"]
+reference.rewrite = """
+SELECT id, title
+FROM posts
+WHERE owner_user_id = 3684 AND post_type_id = 1
+ORDER BY id
+"""
+
+[[case]]
+id = "owned_or_edited"
+title = "Posts a user wrote or last edited"
+query = """
+SELECT id, post_type_id, score
+FROM posts
+WHERE owner_user_id = 3684 OR last_editor_user_id = 3684
+ORDER BY id
+"""
+variant = """
+SELECT id, post_type_id, score
+FROM posts
+WHERE owner_user_id = 1186 OR last_editor_user_id = 1186
+ORDER BY id
+"""
+reference.indexes = [
+  "CREATE INDEX ON posts (owner_user_id)",
+  "CREATE INDEX ON posts (last_editor_user_id)",
+]
+
+[[case]]
+id = "one_post_by_id"
+title = "One post by its id"
+control = true
+query = """
+SELECT id, title, score
+FROM posts
+WHERE id = 4
+"""
+
+[[case]]
+id = "average_body_length"
+title = "The average length of every post"
+control = true
+query = """
+SELECT avg(length(body))
+FROM posts
+"""
+
+[[case]]
+id = "popular_tags"
+title = "Tags used more than 100 times"
+control = true
+query = """
+SELECT tag_name, count
+FROM tags
+WHERE count > 100
+ORDER BY count DESC, tag_name
+"""

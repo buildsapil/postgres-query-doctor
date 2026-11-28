@@ -1,0 +1,4 @@
+dist
+pnpm-lock.yaml
+dist-replay
+src/replay-data.json

@@ -1,0 +1,613 @@
+{
+  "model": "google:gemini-3.5-flash-lite",
+  "model_label": "Gemini 3.5 Flash-Lite",
+  "recorded_on": "2026-10-05",
+  "recordings": [
+    {
+      "example": {
+        "name": "top_answers",
+        "title": "A user's 10 most-upvoted answers.",
+        "sql": "-- A user's 10 most-upvoted answers.\nSELECT p.id, count(*) AS upvotes\nFROM posts AS p\nJOIN votes AS v ON v.post_id = p.id AND v.vote_type_id = 2\nWHERE p.owner_user_id = 1876 AND p.post_type_id = 2\nGROUP BY p.id\nORDER BY upvotes DESC, p.id\nLIMIT 10;\n"
+      },
+      "events": [
+        {
+          "at_ms": 640,
+          "event": "context",
+          "data": {
+            "text": "Slow query:\n-- A user's 10 most-upvoted answers.\nSELECT p.id, count(*) AS upvotes\nFROM posts AS p\nJOIN votes AS v ON v.post_id = p.id AND v.vote_type_id = 2\nWHERE p.owner_user_id = 1876 AND p.post_type_id = 2\nGROUP BY p.id\nORDER BY upvotes DESC, p.id\nLIMIT 10;\n\nPlan (EXPLAIN ANALYZE):\nLimit  (cost=47949.48..47949.50 rows=10 width=12) (actual time=233.630..234.101 rows=10.00 loops=1)\n  Buffers: shared hit=578 read=37820\n  ->  Sort  (cost=47949.48..47957.38 rows=3163 width=12) (actual time=233.629..234.100 rows=10.00 loops=1)\n        Sort Key: (count(*)) DESC, p.id\n        Sort Method: top-N heapsort  Memory: 25kB\n        Buffers: shared hit=578 read=37820\n        ->  Finalize GroupAggregate  (cost=46874.27..47881.12 rows=3163 width=12) (actual time=232.013..233.866 rows=3260.00 loops=1)\n              Group Key: p.id\n              Buffers: shared hit=578 read=37820\n              ->  Gather Merge  (cost=46874.27..47811.54 rows=7591 width=12) (actual time=232.008..233.238 rows=3265.00 loops=1)\n                    Workers Planned: 2\n                    Workers Launched: 2\n                    Buffers: shared hit=578 read=37820\n                    ->  Partial GroupAggregate  (cost=45874.24..45935.33 rows=3163 width=12) (actual time=229.416..229.849 rows=1088.33 loops=3)\n                          Group Key: p.id\n                          Buffers: shared hit=578 read=37820\n                          ->  Sort  (cost=45874.24..45884.06 rows=3927 width=4) (actual time=229.411..229.483 rows=1941.00 loops=3)\n                                Sort Key: p.id\n                                Sort Method: quicksort  Memory: 49kB\n                                Buffers: shared hit=578 read=37820\n                                Worker 0:  Sort Method: quicksort  Memory: 49kB\n                                Worker 1:  Sort Method: quicksort  Memory: 49kB\n                                ->  Parallel Hash Join  (cost=33948.54..45639.82 rows=3927 width=4) (actual time=177.941..229.306 rows=1941.00 loops=3)\n                                      Hash Cond: (v.post_id = p.id)\n                                      Buffers: shared hit=564 read=37820\n                                      ->  Parallel Seq Scan on votes v  (cost=0.00..10884.14 rows=307479 width=4) (actual time=0.496..47.355 rows=243997.67 loops=3)\n                                            Filter: (vote_type_id = 2)\n                                            Rows Removed by Filter: 68587\n                                            Buffers: shared hit=282 read=5718\n                                      ->  Parallel Hash  (cost=33932.06..33932.06 rows=1318 width=4) (actual time=169.127..169.128 rows=1836.67 loops=3)\n                                            Buckets: 8192 (originally 4096)  Batches: 1 (originally 1)  Memory Usage: 384kB\n                                            Buffers: shared hit=282 read=32102\n                                            ->  Parallel Seq Scan on posts p  (cost=0.00..33932.06 rows=1318 width=4) (actual time=12.705..156.698 rows=1836.67 loops=3)\n                                                  Filter: ((post_type_id = 2) AND (owner_user_id = 1876))\n                                                  Rows Removed by Filter: 80727\n                                                  Buffers: shared hit=282 read=32102\nPlanning:\n  Buffers: shared hit=8\nPlanning Time: 0.125 ms\nExecution Time: 234.124 ms\n\nTables it reads:\nvotes: ~937,754 rows, 67 MB\n  columns:\n    id integer: unique\n    post_id integer: ~89,768 distinct values\n    vote_type_id smallint: ~12 distinct values\n    user_id integer: ~213 distinct values, 99.8% null\n    creation_date timestamp with time zone: ~5,086 distinct values\n    bounty_amount integer: ~9 distinct values, 99.7% null\n  indexes:\n    CREATE UNIQUE INDEX votes_pkey ON public.votes USING btree (id)\n\nposts: ~247,690 rows, 304 MB\n  columns:\n    id integer: unique\n    post_type_id smallint: ~6 distinct values\n    accepted_answer_id integer: ~50,620 distinct values, 79.6% null\n    parent_id integer: ~71,677 distinct values, 43.1% null\n    creation_date timestamp with time zone: ~244,527 distinct values\n    score integer: ~116 distinct values\n    view_count integer: ~6,722 distinct values, 57.7% null\n    body text: ~243,999 distinct values\n    owner_user_id integer: ~20,166 distinct values, 2.8% null\n    owner_display_name text: ~2,440 distinct values, 93.1% null\n    last_editor_user_id integer: ~4,270 distinct values, 53.4% null\n    last_editor_display_name text: ~52 distinct values, 98.5% null\n    last_edit_date timestamp with time zone: ~58,591 distinct values, 51.9% null\n    last_activity_date timestamp with time zone: ~169,597 distinct values\n    title text: ~104,748 distinct values, 57.7% null\n    tags text: ~14,436 distinct values, 57.7% null\n    answer_count integer: ~16 distinct values, 57.7% null\n    comment_count integer: ~25 distinct values\n    closed_date timestamp with time zone: ~7,670 distinct values, 96.9% null\n    community_owned_date timestamp with time zone: ~835 distinct values, 99.6% null\n    content_license text: ~3 distinct values\n  indexes:\n    CREATE UNIQUE INDEX posts_pkey ON public.posts USING btree (id)"
+          }
+        },
+        {
+          "at_ms": 2627,
+          "event": "trial",
+          "data": {
+            "id": 1,
+            "indexes": [
+              "CREATE INDEX idx_posts_owner_type ON posts (owner_user_id, post_type_id)",
+              "CREATE INDEX idx_votes_type_post ON votes (vote_type_id, post_id)"
+            ],
+            "rewrite": null,
+            "result": null,
+            "error": null
+          }
+        },
+        {
+          "at_ms": 4932,
+          "event": "trial",
+          "data": {
+            "id": 1,
+            "indexes": [
+              "CREATE INDEX idx_posts_owner_type ON posts (owner_user_id, post_type_id)",
+              "CREATE INDEX idx_votes_type_post ON votes (vote_type_id, post_id)"
+            ],
+            "rewrite": null,
+            "result": {
+              "verdict": "faster",
+              "results": "identical",
+              "proven": true,
+              "speedup": 39.57968053491827,
+              "before_ms": 213.09699999999998,
+              "after_ms": 5.384,
+              "before_rows": 10,
+              "after_rows": 10,
+              "indexes": [
+                {
+                  "name": "idx_posts_owner_type",
+                  "size_bytes": 3121152,
+                  "build_ms": 198.20720795542002
+                },
+                {
+                  "name": "idx_votes_type_post",
+                  "size_bytes": 13352960,
+                  "build_ms": 323.13120807521045
+                }
+              ],
+              "scans_after": [
+                "Bitmap Heap Scan on posts",
+                "Bitmap Index Scan using idx_posts_owner_type",
+                "Index Only Scan on votes using idx_votes_type_post"
+              ]
+            },
+            "error": null
+          }
+        },
+        {
+          "at_ms": 6226,
+          "event": "trial",
+          "data": {
+            "id": 2,
+            "indexes": ["CREATE INDEX idx_posts_owner_type ON posts (owner_user_id, post_type_id)"],
+            "rewrite": null,
+            "result": null,
+            "error": null
+          }
+        },
+        {
+          "at_ms": 7087,
+          "event": "trial",
+          "data": {
+            "id": 2,
+            "indexes": ["CREATE INDEX idx_posts_owner_type ON posts (owner_user_id, post_type_id)"],
+            "rewrite": null,
+            "result": {
+              "verdict": "no clear difference",
+              "results": "identical",
+              "proven": false,
+              "speedup": 1.8564646248304422,
+              "before_ms": 52.007000000000005,
+              "after_ms": 28.014,
+              "before_rows": 10,
+              "after_rows": 10,
+              "indexes": [
+                {
+                  "name": "idx_posts_owner_type",
+                  "size_bytes": 3121152,
+                  "build_ms": 67.53212492913008
+                }
+              ],
+              "scans_after": [
+                "Seq Scan on votes",
+                "Bitmap Heap Scan on posts",
+                "Bitmap Index Scan using idx_posts_owner_type"
+              ]
+            },
+            "error": null
+          }
+        },
+        {
+          "at_ms": 8117,
+          "event": "trial",
+          "data": {
+            "id": 3,
+            "indexes": ["CREATE INDEX idx_votes_type_post ON votes (vote_type_id, post_id)"],
+            "rewrite": null,
+            "result": null,
+            "error": null
+          }
+        },
+        {
+          "at_ms": 9118,
+          "event": "trial",
+          "data": {
+            "id": 3,
+            "indexes": ["CREATE INDEX idx_votes_type_post ON votes (vote_type_id, post_id)"],
+            "rewrite": null,
+            "result": {
+              "verdict": "faster",
+              "results": "identical",
+              "proven": true,
+              "speedup": 1.7648559970834852,
+              "before_ms": 48.41,
+              "after_ms": 27.43,
+              "before_rows": 10,
+              "after_rows": 10,
+              "indexes": [
+                {
+                  "name": "idx_votes_type_post",
+                  "size_bytes": 13352960,
+                  "build_ms": 412.6752079464495
+                }
+              ],
+              "scans_after": ["Seq Scan on posts", "Index Only Scan on votes using idx_votes_type_post"]
+            },
+            "error": null
+          }
+        },
+        {
+          "at_ms": 10577,
+          "event": "diagnosis",
+          "data": {
+            "problem": "The query scans both the posts and votes tables sequentially because there are no indexes on the filtered columns (`owner_user_id`, `post_type_id`, and `vote_type_id`), forcing a massive amount of disk I/O.",
+            "explanation": "Creating indexes on both `posts (owner_user_id, post_type_id)` and `votes (vote_type_id, post_id)` allows PostgreSQL to quickly locate the specific posts belonging to the user and perform an efficient index scan on votes for those post IDs, avoiding sequential scans over both large tables.",
+            "recommended_trial": 1,
+            "model": "google:gemini-3.5-flash-lite",
+            "model_calls": 4,
+            "tokens": 12044,
+            "seconds": 10.57719924999401
+          }
+        }
+      ]
+    },
+    {
+      "example": {
+        "name": "answer_counts",
+        "title": "How many answers each of a user's questions got.",
+        "sql": "-- How many answers each of a user's questions got.\nSELECT q.id, q.title,\n       (SELECT count(*) FROM posts AS a WHERE a.parent_id = q.id) AS answers\nFROM posts AS q\nWHERE q.owner_user_id = 10064 AND q.post_type_id = 1\nORDER BY q.id;\n"
+      },
+      "events": [
+        {
+          "at_ms": 1885,
+          "event": "context",
+          "data": {
+            "text": "Slow query:\n-- How many answers each of a user's questions got.\nSELECT q.id, q.title,\n       (SELECT count(*) FROM posts AS a WHERE a.parent_id = q.id) AS answers\nFROM posts AS q\nWHERE q.owner_user_id = 10064 AND q.post_type_id = 1\nORDER BY q.id;\n\nPlan (EXPLAIN ANALYZE):\nGather Merge  (cost=34932.10..176853.12 rows=4 width=69) (actual time=56.564..920.284 rows=25.00 loops=1)\n  Workers Planned: 2\n  Workers Launched: 2\n  Buffers: shared hit=280722 read=561336\n  ->  Sort  (cost=33932.07..33932.08 rows=2 width=61) (actual time=20.096..20.099 rows=8.33 loops=3)\n        Sort Key: q.id\n        Sort Method: quicksort  Memory: 25kB\n        Buffers: shared hit=10597 read=21861\n        Worker 0:  Sort Method: quicksort  Memory: 26kB\n        Worker 1:  Sort Method: quicksort  Memory: 25kB\n        ->  Parallel Seq Scan on posts q  (cost=0.00..33932.06 rows=2 width=61) (actual time=12.883..20.065 rows=8.33 loops=3)\n              Filter: ((owner_user_id = 10064) AND (post_type_id = 1))\n              Rows Removed by Filter: 82555\n              Buffers: shared hit=10523 read=21861\n  SubPlan 1\n    ->  Aggregate  (cost=35480.13..35480.14 rows=1 width=8) (actual time=35.904..35.904 rows=1.00 loops=25)\n          Buffers: shared hit=270125 read=539475\n          ->  Seq Scan on posts a  (cost=0.00..35480.12 rows=2 width=0) (actual time=16.698..35.896 rows=1.72 loops=25)\n                Filter: (parent_id = q.id)\n                Rows Removed by Filter: 247688\n                Buffers: shared hit=270125 read=539475\nPlanning Time: 0.054 ms\nExecution Time: 920.314 ms\n\nTables it reads:\nposts: ~247,690 rows, 304 MB\n  columns:\n    id integer: unique\n    post_type_id smallint: ~6 distinct values\n    accepted_answer_id integer: ~50,620 distinct values, 79.6% null\n    parent_id integer: ~71,677 distinct values, 43.1% null\n    creation_date timestamp with time zone: ~244,527 distinct values\n    score integer: ~116 distinct values\n    view_count integer: ~6,722 distinct values, 57.7% null\n    body text: ~243,999 distinct values\n    owner_user_id integer: ~20,166 distinct values, 2.8% null\n    owner_display_name text: ~2,440 distinct values, 93.1% null\n    last_editor_user_id integer: ~4,270 distinct values, 53.4% null\n    last_editor_display_name text: ~52 distinct values, 98.5% null\n    last_edit_date timestamp with time zone: ~58,591 distinct values, 51.9% null\n    last_activity_date timestamp with time zone: ~169,597 distinct values\n    title text: ~104,748 distinct values, 57.7% null\n    tags text: ~14,436 distinct values, 57.7% null\n    answer_count integer: ~16 distinct values, 57.7% null\n    comment_count integer: ~25 distinct values\n    closed_date timestamp with time zone: ~7,670 distinct values, 96.9% null\n    community_owned_date timestamp with time zone: ~835 distinct values, 99.6% null\n    content_license text: ~3 distinct values\n  indexes:\n    CREATE UNIQUE INDEX posts_pkey ON public.posts USING btree (id)"
+          }
+        },
+        {
+          "at_ms": 3753,
+          "event": "trial",
+          "data": {
+            "id": 1,
+            "indexes": [
+              "CREATE INDEX idx_posts_owner_post_type ON posts (owner_user_id, post_type_id)",
+              "CREATE INDEX idx_posts_parent_id ON posts (parent_id)"
+            ],
+            "rewrite": null,
+            "result": null,
+            "error": null
+          }
+        },
+        {
+          "at_ms": 10794,
+          "event": "trial",
+          "data": {
+            "id": 1,
+            "indexes": [
+              "CREATE INDEX idx_posts_owner_post_type ON posts (owner_user_id, post_type_id)",
+              "CREATE INDEX idx_posts_parent_id ON posts (parent_id)"
+            ],
+            "rewrite": null,
+            "result": {
+              "verdict": "faster",
+              "results": "identical",
+              "proven": true,
+              "speedup": 18267.666666666664,
+              "before_ms": 986.4540000000001,
+              "after_ms": 0.054000000000000006,
+              "before_rows": 25,
+              "after_rows": 25,
+              "indexes": [
+                {
+                  "name": "idx_posts_owner_post_type",
+                  "size_bytes": 3121152,
+                  "build_ms": 64.31391695514321
+                },
+                {
+                  "name": "idx_posts_parent_id",
+                  "size_bytes": 3538944,
+                  "build_ms": 79.45141615346074
+                }
+              ],
+              "scans_after": [
+                "Index Scan on posts using idx_posts_owner_post_type",
+                "Index Only Scan on posts using idx_posts_parent_id"
+              ]
+            },
+            "error": null
+          }
+        },
+        {
+          "at_ms": 12590,
+          "event": "trial",
+          "data": {
+            "id": 2,
+            "indexes": ["CREATE INDEX idx_posts_owner_post_type ON posts (owner_user_id, post_type_id)"],
+            "rewrite": null,
+            "result": null,
+            "error": null
+          }
+        },
+        {
+          "at_ms": 27170,
+          "event": "trial",
+          "data": {
+            "id": 2,
+            "indexes": ["CREATE INDEX idx_posts_owner_post_type ON posts (owner_user_id, post_type_id)"],
+            "rewrite": null,
+            "result": {
+              "verdict": "no clear difference",
+              "results": "identical",
+              "proven": false,
+              "speedup": 0.9025207705263756,
+              "before_ms": 956.4870000000001,
+              "after_ms": 1059.7949999999998,
+              "before_rows": 25,
+              "after_rows": 25,
+              "indexes": [
+                {
+                  "name": "idx_posts_owner_post_type",
+                  "size_bytes": 3121152,
+                  "build_ms": 73.55233305133879
+                }
+              ],
+              "scans_after": ["Index Scan on posts using idx_posts_owner_post_type", "Seq Scan on posts"]
+            },
+            "error": null
+          }
+        },
+        {
+          "at_ms": 28946,
+          "event": "trial",
+          "data": {
+            "id": 3,
+            "indexes": [
+              "CREATE INDEX idx_posts_owner_user_id ON posts (owner_user_id)",
+              "CREATE INDEX idx_posts_parent_id ON posts (parent_id)"
+            ],
+            "rewrite": null,
+            "result": null,
+            "error": null
+          }
+        },
+        {
+          "at_ms": 36328,
+          "event": "trial",
+          "data": {
+            "id": 3,
+            "indexes": [
+              "CREATE INDEX idx_posts_owner_user_id ON posts (owner_user_id)",
+              "CREATE INDEX idx_posts_parent_id ON posts (parent_id)"
+            ],
+            "rewrite": null,
+            "result": {
+              "verdict": "faster",
+              "results": "identical",
+              "proven": true,
+              "speedup": 17689.19298245614,
+              "before_ms": 1008.284,
+              "after_ms": 0.057,
+              "before_rows": 25,
+              "after_rows": 25,
+              "indexes": [
+                {
+                  "name": "idx_posts_owner_user_id",
+                  "size_bytes": 2973696,
+                  "build_ms": 79.50608292594552
+                },
+                {
+                  "name": "idx_posts_parent_id",
+                  "size_bytes": 3538944,
+                  "build_ms": 91.09054203145206
+                }
+              ],
+              "scans_after": [
+                "Index Scan on posts using idx_posts_owner_user_id",
+                "Index Only Scan on posts using idx_posts_parent_id"
+              ]
+            },
+            "error": null
+          }
+        },
+        {
+          "at_ms": 38277,
+          "event": "diagnosis",
+          "data": {
+            "problem": "The query performs sequential scans over the entire posts table to find the user's questions and then re-scans the entire table for every single question to count its answers.",
+            "explanation": "Adding an index on owner_user_id (or a composite index on owner_user_id and post_type_id) allows the query to quickly find the user's questions without a sequential scan, and an index on parent_id allows the correlated subquery to count the answers instantly via an index-only scan instead of scanning all posts for every question.",
+            "recommended_trial": 3,
+            "model": "google:gemini-3.5-flash-lite",
+            "model_calls": 4,
+            "tokens": 9197,
+            "seconds": 38.277213415829465
+          }
+        }
+      ]
+    },
+    {
+      "example": {
+        "name": "unanswered",
+        "title": "Unanswered PostgreSQL questions asked since 2024.",
+        "sql": "-- Unanswered PostgreSQL questions asked since 2024.\nSELECT q.id, q.title\nFROM posts AS q\nWHERE q.post_type_id = 1\n  AND q.tags LIKE '%<postgresql>%'\n  AND q.creation_date >= '2024-01-01'\n  AND NOT EXISTS (SELECT 1 FROM posts AS a WHERE a.parent_id = q.id)\nORDER BY q.id;\n"
+      },
+      "events": [
+        {
+          "at_ms": 152,
+          "event": "context",
+          "data": {
+            "text": "Slow query:\n-- Unanswered PostgreSQL questions asked since 2024.\nSELECT q.id, q.title\nFROM posts AS q\nWHERE q.post_type_id = 1\n  AND q.tags LIKE '%<postgresql>%'\n  AND q.creation_date >= '2024-01-01'\n  AND NOT EXISTS (SELECT 1 FROM posts AS a WHERE a.parent_id = q.id)\nORDER BY q.id;\n\nPlan (EXPLAIN ANALYZE):\nGather Merge  (cost=69213.12..69234.90 rows=187 width=61) (actual time=48.364..50.379 rows=280.00 loops=1)\n  Workers Planned: 2\n  Workers Launched: 2\n  Buffers: shared hit=31997 read=32785\n  ->  Sort  (cost=68213.10..68213.29 rows=78 width=61) (actual time=46.057..46.060 rows=93.33 loops=3)\n        Sort Key: q.id\n        Sort Method: quicksort  Memory: 25kB\n        Buffers: shared hit=31997 read=32785\n        Worker 0:  Sort Method: quicksort  Memory: 25kB\n        Worker 1:  Sort Method: quicksort  Memory: 50kB\n        ->  Parallel Hash Right Anti Join  (cost=34191.45..68210.65 rows=78 width=61) (actual time=46.020..46.029 rows=93.33 loops=3)\n              Hash Cond: (a.parent_id = q.id)\n              Buffers: shared hit=31983 read=32785\n              ->  Parallel Seq Scan on posts a  (cost=0.00..33416.04 rows=103204 width=4) (actual time=0.448..12.474 rows=82563.33 loops=3)\n                    Buffers: shared hit=15997 read=16387\n              ->  Parallel Hash  (cost=34190.07..34190.07 rows=110 width=61) (actual time=23.314..23.314 rows=320.67 loops=3)\n                    Buckets: 1024  Batches: 1  Memory Usage: 168kB\n                    Buffers: shared hit=15986 read=16398\n                    ->  Parallel Seq Scan on posts q  (cost=0.00..34190.07 rows=110 width=61) (actual time=1.301..23.223 rows=320.67 loops=3)\n                          Filter: ((tags ~~ '%<postgresql>%'::text) AND (creation_date >= '2024-01-01 00:00:00+05:45'::timestamp with time zone) AND (post_type_id = 1))\n                          Rows Removed by Filter: 82243\n                          Buffers: shared hit=15986 read=16398\nPlanning:\n  Buffers: shared hit=8\nPlanning Time: 0.157 ms\nExecution Time: 50.405 ms\n\nTables it reads:\nposts: ~247,690 rows, 304 MB\n  columns:\n    id integer: unique\n    post_type_id smallint: ~6 distinct values\n    accepted_answer_id integer: ~50,620 distinct values, 79.6% null\n    parent_id integer: ~71,677 distinct values, 43.1% null\n    creation_date timestamp with time zone: ~244,527 distinct values\n    score integer: ~116 distinct values\n    view_count integer: ~6,722 distinct values, 57.7% null\n    body text: ~243,999 distinct values\n    owner_user_id integer: ~20,166 distinct values, 2.8% null\n    owner_display_name text: ~2,440 distinct values, 93.1% null\n    last_editor_user_id integer: ~4,270 distinct values, 53.4% null\n    last_editor_display_name text: ~52 distinct values, 98.5% null\n    last_edit_date timestamp with time zone: ~58,591 distinct values, 51.9% null\n    last_activity_date timestamp with time zone: ~169,597 distinct values\n    title text: ~104,748 distinct values, 57.7% null\n    tags text: ~14,436 distinct values, 57.7% null\n    answer_count integer: ~16 distinct values, 57.7% null\n    comment_count integer: ~25 distinct values\n    closed_date timestamp with time zone: ~7,670 distinct values, 96.9% null\n    community_owned_date timestamp with time zone: ~835 distinct values, 99.6% null\n    content_license text: ~3 distinct values\n  indexes:\n    CREATE UNIQUE INDEX posts_pkey ON public.posts USING btree (id)"
+          }
+        },
+        {
+          "at_ms": 1967,
+          "event": "trial",
+          "data": {
+            "id": 1,
+            "indexes": [
+              "CREATE INDEX idx_posts_creation_type ON posts (creation_date, post_type_id) WHERE post_type_id = 1;",
+              "CREATE INDEX idx_posts_parent_id ON posts (parent_id);"
+            ],
+            "rewrite": null,
+            "result": null,
+            "error": null
+          }
+        },
+        {
+          "at_ms": 2527,
+          "event": "trial",
+          "data": {
+            "id": 1,
+            "indexes": [
+              "CREATE INDEX idx_posts_creation_type ON posts (creation_date, post_type_id) WHERE post_type_id = 1;",
+              "CREATE INDEX idx_posts_parent_id ON posts (parent_id);"
+            ],
+            "rewrite": null,
+            "result": {
+              "verdict": "faster",
+              "results": "identical",
+              "proven": true,
+              "speedup": 19.02223104406511,
+              "before_ms": 47.917,
+              "after_ms": 2.5189999999999997,
+              "before_rows": 280,
+              "after_rows": 280,
+              "indexes": [
+                {
+                  "name": "idx_posts_creation_type",
+                  "size_bytes": 3325952,
+                  "build_ms": 36.808958975598216
+                },
+                {
+                  "name": "idx_posts_parent_id",
+                  "size_bytes": 3538944,
+                  "build_ms": 91.30637510679662
+                }
+              ],
+              "scans_after": [
+                "Bitmap Heap Scan on posts",
+                "Bitmap Index Scan using idx_posts_creation_type",
+                "Index Only Scan on posts using idx_posts_parent_id"
+              ]
+            },
+            "error": null
+          }
+        },
+        {
+          "at_ms": 3871,
+          "event": "trial",
+          "data": {
+            "id": 2,
+            "indexes": [
+              "CREATE INDEX idx_posts_creation_type ON posts (creation_date, post_type_id) WHERE post_type_id = 1;"
+            ],
+            "rewrite": null,
+            "result": null,
+            "error": null
+          }
+        },
+        {
+          "at_ms": 4756,
+          "event": "trial",
+          "data": {
+            "id": 2,
+            "indexes": [
+              "CREATE INDEX idx_posts_creation_type ON posts (creation_date, post_type_id) WHERE post_type_id = 1;"
+            ],
+            "rewrite": null,
+            "result": {
+              "verdict": "faster",
+              "results": "identical",
+              "proven": true,
+              "speedup": 1.939802089059923,
+              "before_ms": 56.455999999999996,
+              "after_ms": 29.104,
+              "before_rows": 280,
+              "after_rows": 280,
+              "indexes": [
+                {
+                  "name": "idx_posts_creation_type",
+                  "size_bytes": 3325952,
+                  "build_ms": 116.08291696757078
+                }
+              ],
+              "scans_after": [
+                "Seq Scan on posts",
+                "Bitmap Heap Scan on posts",
+                "Bitmap Index Scan using idx_posts_creation_type"
+              ]
+            },
+            "error": null
+          }
+        },
+        {
+          "at_ms": 6493,
+          "event": "trial",
+          "data": {
+            "id": 3,
+            "indexes": ["CREATE INDEX idx_posts_parent_id ON posts (parent_id);"],
+            "rewrite": null,
+            "result": null,
+            "error": null
+          }
+        },
+        {
+          "at_ms": 7184,
+          "event": "trial",
+          "data": {
+            "id": 3,
+            "indexes": ["CREATE INDEX idx_posts_parent_id ON posts (parent_id);"],
+            "rewrite": null,
+            "result": {
+              "verdict": "faster",
+              "results": "identical",
+              "proven": true,
+              "speedup": 1.9859882301132954,
+              "before_ms": 49.608000000000004,
+              "after_ms": 24.979,
+              "before_rows": 280,
+              "after_rows": 280,
+              "indexes": [
+                {
+                  "name": "idx_posts_parent_id",
+                  "size_bytes": 3538944,
+                  "build_ms": 60.065208934247494
+                }
+              ],
+              "scans_after": ["Seq Scan on posts", "Index Only Scan on posts using idx_posts_parent_id"]
+            },
+            "error": null
+          }
+        },
+        {
+          "at_ms": 8481,
+          "event": "diagnosis",
+          "data": {
+            "problem": "The query requires sequential scans over the entire posts table to evaluate creation dates, post types, and the anti-join condition for child answer posts.",
+            "explanation": "Adding indexes on creation_date (partially filtered for post_type_id = 1) and parent_id eliminates sequential scans on the posts table, allowing the database to efficiently filter questions and perform a fast index-based anti-join.",
+            "recommended_trial": 1,
+            "model": "google:gemini-3.5-flash-lite",
+            "model_calls": 4,
+            "tokens": 9798,
+            "seconds": 8.481240374967456
+          }
+        }
+      ]
+    }
+  ],
+  "scorecard": [
+    {
+      "system": "reference",
+      "runs": [
+        {
+          "fixed": 13,
+          "fixable": 13,
+          "wrong_rows": 0,
+          "one_value_only": 0,
+          "left_alone": 3,
+          "controls": 3
+        },
+        {
+          "fixed": 13,
+          "fixable": 13,
+          "wrong_rows": 0,
+          "one_value_only": 0,
+          "left_alone": 3,
+          "controls": 3
+        }
+      ],
+      "model_calls": 0.0,
+      "tokens": 0.0,
+      "seconds": 0.0
+    },
+    {
+      "system": "dexter",
+      "runs": [
+        {
+          "fixed": 7,
+          "fixable": 13,
+          "wrong_rows": 0,
+          "one_value_only": 0,
+          "left_alone": 3,
+          "controls": 3
+        },
+        {
+          "fixed": 7,
+          "fixable": 13,
+          "wrong_rows": 0,
+          "one_value_only": 0,
+          "left_alone": 3,
+          "controls": 3
+        }
+      ],
+      "model_calls": 0.0,
+      "tokens": 0.0,
+      "seconds": 0.209296583183459
+    },
+    {
+      "system": "plain",
+      "runs": [
+        {
+          "fixed": 12,
+          "fixable": 13,
+          "wrong_rows": 0,
+          "one_value_only": 0,
+          "left_alone": 2,
+          "controls": 3
+        },
+        {
+          "fixed": 13,
+          "fixable": 13,
+          "wrong_rows": 0,
+          "one_value_only": 0,
+          "left_alone": 2,
+          "controls": 3
+        }
+      ],
+      "model_calls": 1.0,
+      "tokens": 1292.96875,
+      "seconds": 1.6276259777587256
+    },
+    {
+      "system": "doctor",
+      "runs": [
+        {
+          "fixed": 13,
+          "fixable": 13,
+          "wrong_rows": 0,
+          "one_value_only": 0,
+          "left_alone": 3,
+          "controls": 3
+        },
+        {
+          "fixed": 13,
+          "fixable": 13,
+          "wrong_rows": 0,
+          "one_value_only": 0,
+          "left_alone": 3,
+          "controls": 3
+        }
+      ],
+      "model_calls": 2.875,
+      "tokens": 5638.875,
+      "seconds": 7.652382227832277
+    }
+  ]
+}

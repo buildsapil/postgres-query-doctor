@@ -1,0 +1,12 @@
+.git
+.env
+.venv
+data
+web/node_modules
+web/dist
+bench/results*
+**/__pycache__
+.mypy_cache
+.pytest_cache
+.ruff_cache
+web/dist-replay

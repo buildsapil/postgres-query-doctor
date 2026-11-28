@@ -1,0 +1,14 @@
+# Downloaded datasets (large, and re-downloadable)
+/data/
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+
+# Local settings
+.env
+.DS_Store
